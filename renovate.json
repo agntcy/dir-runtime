@@ -84,6 +84,16 @@
       ]
     },
     {
+      "groupName": "Go toolchain",
+      "groupSlug": "go-toolchain",
+      "matchDepNames": ["go", "golang"],
+      "addLabels": ["go"],
+      "description": [
+        "Move the Go version and the golang builder image together: the go directive, setup-go,",
+        "GO_VERSION and the golang Docker image. Split, neither branch builds without the other."
+      ]
+    },
+    {
       "groupName": "Kubernetes",
       "groupSlug": "kubernetes",
       "matchDatasources": ["go"],
