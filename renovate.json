@@ -87,10 +87,14 @@
       "groupName": "Go toolchain",
       "groupSlug": "go-toolchain",
       "matchDepNames": ["go", "golang"],
+      "matchUpdateTypes": ["major", "minor", "patch"],
       "addLabels": ["go"],
       "description": [
         "Move the Go version and the golang builder image together: the go directive, setup-go,",
-        "GO_VERSION and the golang Docker image. Split, neither branch builds without the other."
+        "GO_VERSION and the golang Docker image. Split, neither branch builds without the other.",
+        "Digest updates stay out of the group. A rebuilt golang tag makes the pinned digest stale,",
+        "and a digest refresh grouped with a version bump collides on the same FROM line, so",
+        "renovate drops one and leaves the image untouched."
       ]
     },
     {
