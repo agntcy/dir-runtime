@@ -8,9 +8,6 @@ replace (
 	github.com/agntcy/dir-runtime/utils => ../utils
 )
 
-// Cosign does not updated the crypto11 owner
-replace github.com/ThalesIgnite/crypto11 => github.com/ThalesGroup/crypto11 v1.6.1
-
 require (
 	github.com/agntcy/dir-runtime/store v1.7.0
 	github.com/agntcy/dir-runtime/utils v1.7.0
