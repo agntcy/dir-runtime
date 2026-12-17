@@ -49,6 +49,11 @@ spec:
             - name: config
               mountPath: /etc/agntcy/server
               readOnly: true
+            {{- if .Values.server.kubeconfig.secretName }}
+            - name: kubeconfig
+              mountPath: {{ .Values.server.kubeconfig.mountPath }}
+              readOnly: true
+            {{- end }}
           livenessProbe:
             tcpSocket:
               port: {{ .Values.server.config.port }}
@@ -67,6 +72,13 @@ spec:
         - name: config
           configMap:
             name: {{ include "runtime.server.fullname" . }}
+        {{- if .Values.server.kubeconfig.secretName }}
+        - name: kubeconfig
+          secret:
+            secretName: {{ .Values.server.kubeconfig.secretName }}
+            # Readable by whichever user the image runs as, which is not root.
+            defaultMode: 0444
+        {{- end }}
       {{- with .Values.server.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

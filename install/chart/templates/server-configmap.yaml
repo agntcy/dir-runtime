@@ -16,5 +16,9 @@ data:
     {{- $_ := set $config.store.etcd "host" (include "runtime.etcd.fullname" .) }}
     {{- $_ := set $config.store.etcd "port" (.Values.etcd.service.port | int) }}
     {{- end }}
+    {{- if .Values.server.kubeconfig.secretName }}
+    {{- $kubeconfig := printf "%s/%s" (trimSuffix "/" .Values.server.kubeconfig.mountPath) .Values.server.kubeconfig.key }}
+    {{- $_ := set $config.store.crd "kubeconfig" $kubeconfig }}
+    {{- end }}
     {{- $config | toYaml | nindent 4 }}
 {{- end }}

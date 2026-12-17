@@ -55,7 +55,9 @@ tasks:
     cmds:
       # Run from ./store because that module imports github.com/agntcy/dir/api/runtime/crd/v1
       # (so controller-gen can resolve the Go types through its go.mod).
-      - go run {{ .CONTROLLER_GEN_BIN }} crd:ignoreUnexportedFields=true paths="github.com/agntcy/dir/api/runtime/crd/v1/..." output:crd:artifacts:config="../install/chart/templates"
+      # Generated into files/ rather than templates/, so the chart can gate the CRD
+      # on crds.install from a template that controller-gen does not overwrite.
+      - go run {{ .CONTROLLER_GEN_BIN }} crd:ignoreUnexportedFields=true paths="github.com/agntcy/dir/api/runtime/crd/v1/..." output:crd:artifacts:config="../install/chart/files"
 
   gen:
     desc: Generate all code
