@@ -9,9 +9,32 @@ nameOverride: ""
 fullnameOverride: ""
 
 # ============================================================================
+# Custom Resource Definitions
+# ============================================================================
+crds:
+  # Install the DiscoveredWorkload CRD.
+  #
+  # Turn it off for a release that should not own the CRD: a second release in a
+  # cluster where another one already installed it, which is what a server-only
+  # install alongside a discovery install looks like. Helm refuses to adopt a CRD
+  # another release owns, so without this such an install cannot proceed at all.
+  #
+  # Turning it off on a release that did install it deletes the CRD, and every
+  # DiscoveredWorkload in it, on the next upgrade.
+  install: true
+
+# ============================================================================
 # Discovery Service Configuration
 # ============================================================================
 discovery:
+  # Enable or disable the discovery deployment.
+  #
+  # Turn it off for a server-only install: a hub that serves workloads another
+  # cluster's discovery wrote, read through a kubeconfig under
+  # server.config.store.crd.kubeconfig. The CRD is governed separately, by
+  # crds.install above.
+  enabled: true
+
   # Number of replicas for the discovery deployment
   replicaCount: 1
 
@@ -191,6 +214,23 @@ server:
     port: 8080
     # nodePort: 30080  # Only used when type is NodePort
 
+  # Kubeconfig for reading workloads out of another cluster.
+  #
+  # A server with no kubeconfig uses its own in-cluster credentials and serves
+  # the workloads of the cluster it runs in. Set this to read a different
+  # cluster instead: the Secret is mounted into the pod and its path given to
+  # store.crd.kubeconfig, so one hub can serve several clusters by running one
+  # server per cluster. The credential should be read-only — get, list and watch
+  # on discoveredworkloads and nothing else.
+  kubeconfig:
+    # Name of an existing Secret holding the kubeconfig. Empty uses in-cluster
+    # credentials.
+    secretName: ""
+    # Key within that Secret.
+    key: kubeconfig
+    # Where the Secret is mounted.
+    mountPath: /etc/agntcy/server/kubeconfig
+
   # Server configuration (mounted as /etc/agntcy/server/server.config.yml)
   # This config is passed directly to the server as a YAML file
   config:
@@ -210,6 +250,9 @@ server:
       type: crd
       crd:
         namespace: "default"
+        # kubeconfig is filled in from server.kubeconfig above when a Secret is
+        # named there; set it here only to point at a path mounted some other way.
+        kubeconfig: ""
       etcd:
         host: etcd
         port: 2379
