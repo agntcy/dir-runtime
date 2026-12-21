@@ -9,7 +9,7 @@ require (
 	github.com/agntcy/dir-runtime/utils v1.7.0
 	github.com/agntcy/dir/api v1.9.2
 	github.com/glebarez/sqlite v1.11.0
-	go.etcd.io/etcd/client/v3 v3.7.4
+	go.etcd.io/etcd/client/v3 v3.7.5
 	google.golang.org/protobuf v1.36.12
 	gorm.io/gorm v1.31.2
 	k8s.io/apimachinery v0.37.4
@@ -38,8 +38,8 @@ require (
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
 	github.com/spf13/pflag v1.0.10 // indirect
 	github.com/x448/float16 v0.8.4 // indirect
-	go.etcd.io/etcd/api/v3 v3.7.4 // indirect
-	go.etcd.io/etcd/client/pkg/v3 v3.7.4 // indirect
+	go.etcd.io/etcd/api/v3 v3.7.5 // indirect
+	go.etcd.io/etcd/client/pkg/v3 v3.7.5 // indirect
 	go.uber.org/multierr v1.11.0 // indirect
 	go.uber.org/zap v1.27.1 // indirect
 	go.yaml.in/yaml/v2 v2.4.4 // indirect
