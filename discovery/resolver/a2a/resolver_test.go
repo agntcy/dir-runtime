@@ -142,7 +142,10 @@ func TestResolver_Resolve(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/.well-known/agent-card.json" {
 			w.Header().Set("Content-Type", "application/json")
-			json.NewEncoder(w).Encode(agentCard)
+
+			if err := json.NewEncoder(w).Encode(agentCard); err != nil {
+				t.Errorf("encoding the agent card: %v", err)
+			}
 		} else {
 			w.WriteHeader(http.StatusNotFound)
 		}
