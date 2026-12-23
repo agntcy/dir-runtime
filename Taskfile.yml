@@ -20,11 +20,11 @@ vars:
     sh: find . -name go.mod -not -path "./tmp*" -not -path "./tests*" -exec dirname {} \;
 
   # renovate: datasource=go depName=sigs.k8s.io/controller-tools versioning=semver
-  CONTROLLER_GEN_VERSION: "v0.17.3"
+  CONTROLLER_GEN_VERSION: "v0.23.0"
   CONTROLLER_GEN_BIN: "sigs.k8s.io/controller-tools/cmd/controller-gen@{{ .CONTROLLER_GEN_VERSION }}"
 
   # renovate: datasource=github-tags depName=golangci/golangci-lint versioning=semver
-  GOLANGCI_LINT_VERSION: "2.15.0"
+  GOLANGCI_LINT_VERSION: "2.16.0"
   GOLANGCI_LINT_BIN: "{{ .BIN_DIR }}/golangci-lint-{{.GOLANGCI_LINT_VERSION}}"
 
   # renovate: datasource=github-tags depName=goph/licensei versioning=semver
@@ -32,7 +32,7 @@ vars:
   LICENSEI_BIN: "{{ .BIN_DIR }}/licensei-{{.LICENSEI_VERSION}}"
 
   # renovate: datasource=github-tags depName=open-telemetry/opentelemetry-go-build-tools versioning=semver
-  MULTIMOD_VERSION: "0.29.0"
+  MULTIMOD_VERSION: "0.32.0"
   MULTIMOD_BIN: "{{ .BIN_DIR }}/multimod-{{.MULTIMOD_VERSION}}"
 
   BAKE_ENV: 'IMAGE_REPO={{ .IMAGE_REPO }} IMAGE_TAG={{ .IMAGE_TAG }}'
