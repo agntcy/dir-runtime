@@ -78,9 +78,10 @@ type adapter struct {
 	keepStale    bool
 	hostname     string
 
-	mu      sync.Mutex
-	known   map[string]entry     // last scan result, used as the watch baseline
-	invalid map[string]fileState // invalid descriptor files already logged
+	mu         sync.Mutex
+	known      map[string]entry     // last scan result, used as the watch baseline
+	invalid    map[string]fileState // invalid descriptor files already logged
+	deprecated map[string]fileState // descriptors warned for the deprecated locators field
 }
 
 // NewAdapter creates a new process adapter.
@@ -126,6 +127,7 @@ func NewAdapter(cfg Config) (types.RuntimeAdapter, error) {
 		hostname:     hostname,
 		known:        make(map[string]entry),
 		invalid:      make(map[string]fileState),
+		deprecated:   make(map[string]fileState),
 	}, nil
 }
 
@@ -208,6 +210,8 @@ func (a *adapter) scan(prev map[string]entry) (map[string]entry, error) {
 
 		delete(a.invalid, path)
 
+		a.warnDeprecatedLocators(path, desc)
+
 		current[id] = entry{workload: desc.toWorkload(id, a.hostname), pid: desc.PID, startedAt: desc.StartedAt}
 	}
 
@@ -215,6 +219,12 @@ func (a *adapter) scan(prev map[string]entry) (map[string]entry, error) {
 	for path := range a.invalid {
 		if _, ok := seen[path]; !ok {
 			delete(a.invalid, path)
+		}
+	}
+
+	for path := range a.deprecated {
+		if _, ok := seen[path]; !ok {
+			delete(a.deprecated, path)
 		}
 	}
 
@@ -293,6 +303,28 @@ func (a *adapter) removeStale(path string, readInfo os.FileInfo, pid int) {
 	}
 
 	logger.Info("removed stale workload descriptor", "file", path, "pid", pid)
+}
+
+// warnDeprecatedLocators warns once per descriptor file version that the locators field
+// is deprecated. The field is still accepted during the deprecation period.
+// The caller must hold a.mu.
+func (a *adapter) warnDeprecatedLocators(path string, desc *descriptor) {
+	if len(desc.Locators) == 0 {
+		return
+	}
+
+	var state fileState
+	if desc.file != nil {
+		state = fileState{modTime: desc.file.ModTime(), size: desc.file.Size()}
+	}
+
+	if last, ok := a.deprecated[path]; ok && last.size == state.size && last.modTime.Equal(state.modTime) {
+		return
+	}
+
+	a.deprecated[path] = state
+
+	logger.Warn("process descriptor locators are deprecated and will be removed; declare endpoints in the A2A agent card supportedInterfaces instead", "file", path)
 }
 
 // logInvalid logs an invalid descriptor once per file version.

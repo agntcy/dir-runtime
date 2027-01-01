@@ -175,7 +175,7 @@ One file per process at `<dir>/<id>.json`; the file name without `.json` is the 
 | `name` | yes | Workload name |
 | `pid` | yes | Process ID; the workload is listed only while this process is alive |
 | `started_at` | no | When the descriptor was written (RFC 3339). A process holding `pid` that started later is a different process that reused the PID, so the descriptor is treated as stale. Checked on Linux and macOS; elsewhere only `pid` is checked |
-| `locators` | no | Endpoints the process can be reached at, each `{"protocol": ..., "url": ...}` with a full URL, e.g. `{"protocol": "slim", "url": "slim://org/namespace/agent"}` |
+| `locators` | no | **Deprecated.** Endpoints the process can be reached at, each `{"protocol": ..., "url": ...}` with a full URL, e.g. `{"protocol": "slim", "url": "slim://org/namespace/agent"}`. Still accepted while discovery logs a warning; declare endpoints in the A2A agent card `supportedInterfaces` instead (see [Locators](#locators)). Removal is planned for v1.8 |
 | `ports` | no | Ports the process listens on (strings or numbers); turned into `tcp://<address>:<port>` locators |
 | `addresses` | no | Addresses for `ports`; defaults to `["127.0.0.1"]` |
 | `labels` | no | Must include `org.agntcy/discover=true`; resolver labels work as for containers |
@@ -185,7 +185,36 @@ Discovery sets `runtime` and `type` to `process`, `hostname` to the host name, a
 
 #### Locators
 
-Every workload lists the endpoints it can be reached at in `locators`, each with a protocol and a full URL. For a process, they come from the descriptor's `locators`, plus one `tcp` locator per address and port. An agent that is not reachable over an address and port (for example one served over SLIM) only lists its locator. The A2A resolver probes `tcp`, `http` and `https` locators for an agent card and skips other protocols, while the OASF resolver still resolves `org.agntcy/agent-record`.
+Every workload lists the endpoints it can be reached at in `locators`, each with a protocol and a full URL. There are two sources:
+
+- **Observed by the runtime adapter**: the addresses and ports of a container, pod or host process, always as `tcp` locators. These are what the adapter can see; they never carry a protocol binding.
+- **Declared by the workload's A2A agent card**: the entries of `supportedInterfaces`. These are the only declared locators for every runtime. The process descriptor's `locators` field is deprecated: discovery still accepts it and logs a warning once per descriptor version, and it will be removed in v1.8. Migrate to the card's `supportedInterfaces`.
+
+##### Card requirement
+
+For a workload to get declared locators, its A2A card must be served over HTTP on a port the runtime can see, at `/.well-known/agent-card.json` or `/.well-known/card.json` (configured by `DISCOVERY_RESOLVER_A2A_PATHS`). The A2A resolver probes `tcp`, `http` and `https` locators and skips other protocols, so a workload with no HTTP port, such as a SLIM-only agent, cannot be discovered unless it exposes a card listener (`agentbridge register --card-listen` covers this); without one it only has its observed `tcp` locators. The OASF resolver still resolves `org.agntcy/agent-record` when the card is missing.
+
+##### Protocol vocabulary
+
+`supportedInterfaces[].protocolBinding` is mapped to the locator protocol vocabulary, and only these values are emitted. `dirctl runtime list --locator-protocol` and the `locatorProtocols` filter accept the same protocol names.
+
+| A2A `protocolBinding` | Locator `protocol` | Locator URL form |
+|-----------------------|--------------------|------------------|
+| `SLIMRPC` | `slim` | `slim://host:port/org/namespace/name`; a bare name without a node endpoint is dropped |
+| `GRPC` | `grpc` | `grpc://host:port` |
+| `JSONRPC` | `jsonrpc` | the card URL as given, e.g. `http://host:8080` |
+| `HTTP+JSON` | `http+json` | the card URL as given, e.g. `https://host:8443` |
+| `HTTP` | `http` | the card URL as given |
+| `HTTPS` | `https` | the card URL as given |
+| `TCP` | `tcp` | the card URL as given |
+
+Binding names are matched case-insensitively. A binding outside this table is dropped with a warning rather than emitted as a new protocol string.
+
+A `GRPC` interface may arrive as a bare `host:port`, because the card library strips the scheme from GRPC interfaces. It becomes `grpc://host:port`; an `http://` or `https://` URL declared as `GRPC` is normalised to the same `grpc://` form, since that is the URL a gRPC client takes. Other protocols that arrive without a scheme get `http://`.
+
+Card URLs whose host is loopback (`127.0.0.0/8`, `::1`, `localhost`), unspecified (`0.0.0.0`, `::`) or cluster-internal (`*.svc.cluster.local`) are dropped with a warning: no caller outside the host or cluster can dial them. Use the workload's routable address in the card.
+
+These locators are claims: the inventory does not verify that the declared endpoint answers (see [Trust](#trust)).
 
 #### Trust
 
@@ -402,7 +431,7 @@ Stream workloads, optionally filtered. Filters of different kinds combine with A
 | `labels` | Workload labels; values are regular expressions matched anywhere in the label value |
 | `runtimeTypes` | `runtime` (`docker`, `kubernetes`, `process`) |
 | `reachableFromWorkloadId` | Workloads sharing an isolation group with that workload, within the same runtime and discovery instance, excluding it |
-| `locatorProtocols` | A locator's `protocol` (`slim`, `grpc`, `http`, `tcp`, …) |
+| `locatorProtocols` | A locator's `protocol` (`tcp`, `slim`, `grpc`, `jsonrpc`, `http+json`, `http`, `https`; see [Protocol vocabulary](#protocol-vocabulary)) |
 | `names` | The agent's name: the A2A card's `name`, else the OASF record's |
 | `skills`, `domains` | The agent's OASF skills and domains |
 | `authors` | The DID of the human vouching for the agent (A2A card), else the OASF record's authors |
