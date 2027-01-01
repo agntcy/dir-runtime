@@ -4,16 +4,20 @@
 package process
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"log/slog"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"sort"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/agntcy/dir-runtime/discovery/types"
+	"github.com/agntcy/dir-runtime/utils"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -471,4 +475,35 @@ func TestDiff(t *testing.T) {
 		"gone":    types.RuntimeEventTypeDeleted,
 		"added":   types.RuntimeEventTypeAdded,
 	}, got)
+}
+
+func TestListWorkloadsWarnsOnceForDeprecatedLocators(t *testing.T) {
+	a, dir := newTestAdapter(t)
+
+	var logs bytes.Buffer
+
+	utils.SetDefaultLogger(slog.New(slog.NewJSONHandler(&logs, &slog.HandlerOptions{Level: slog.LevelWarn})))
+	t.Cleanup(func() {
+		utils.SetDefaultLogger(slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo})))
+	})
+
+	data, err := json.Marshal(map[string]any{
+		"name":   "legacy",
+		"pid":    os.Getpid(),
+		"labels": discoverable(),
+		"locators": []map[string]string{{
+			"protocol": "slim",
+			"url":      "slim://node:47357/agntcy/shadi/legacy",
+		}},
+	})
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "legacy.json"), data, 0o600))
+
+	_, err = a.ListWorkloads(context.Background())
+	require.NoError(t, err)
+	require.Equal(t, 1, strings.Count(logs.String(), "locators are deprecated"), "first scan must warn once")
+
+	_, err = a.ListWorkloads(context.Background())
+	require.NoError(t, err)
+	assert.Equal(t, 1, strings.Count(logs.String(), "locators are deprecated"), "an unchanged descriptor must not warn again")
 }

@@ -19,6 +19,28 @@ const LocatorProtocolTCP = "tcp"
 // An A2A agent card spells the same binding SLIMRPC.
 const LocatorProtocolSLIM = "slim"
 
+// Locator protocols declared by an A2A agent card. They are the values accepted by the
+// locator protocol filter (dirctl runtime list --locator-protocol and the API
+// locatorProtocols field), together with tcp and slim above. A card binding outside this
+// vocabulary is dropped by the resolver rather than turned into a new protocol name.
+const (
+	// LocatorProtocolGRPC is the locator protocol for an A2A GRPC binding. Its URL form is
+	// grpc://host:port.
+	LocatorProtocolGRPC = "grpc"
+
+	// LocatorProtocolJSONRPC is the locator protocol for an A2A JSONRPC binding.
+	LocatorProtocolJSONRPC = "jsonrpc"
+
+	// LocatorProtocolHTTPJSON is the locator protocol for an A2A HTTP+JSON binding.
+	LocatorProtocolHTTPJSON = "http+json"
+
+	// LocatorProtocolHTTP is the locator protocol for a plain HTTP endpoint.
+	LocatorProtocolHTTP = "http"
+
+	// LocatorProtocolHTTPS is the locator protocol for a plain HTTPS endpoint.
+	LocatorProtocolHTTPS = "https"
+)
+
 // TCPLocators returns one tcp locator per combination of address and port, sorted by URL.
 // It returns nil when either list is empty.
 func TCPLocators(addresses, ports []string) []*runtimev1.WorkloadLocator {

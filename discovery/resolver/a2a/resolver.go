@@ -161,8 +161,8 @@ func probeOrigins(workload *runtimev1.Workload) []string {
 
 		switch protocol := strings.ToLower(locator.GetProtocol()); protocol {
 		case types.LocatorProtocolTCP:
-			schemes = []string{"http", "https"}
-		case "http", "https":
+			schemes = []string{types.LocatorProtocolHTTP, types.LocatorProtocolHTTPS}
+		case types.LocatorProtocolHTTP, types.LocatorProtocolHTTPS:
 			schemes = []string{protocol}
 		}
 

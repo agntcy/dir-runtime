@@ -54,19 +54,59 @@ func TestCardLocators(t *testing.T) {
 			want:       nil,
 		},
 		{
-			name:       "bare host:port gains the scheme AgentBridge assumes",
-			interfaces: `[{"url":"127.0.0.1:50051","protocolBinding":"GRPC"}]`,
-			want:       []*runtimev1.WorkloadLocator{{Protocol: "grpc", Url: "http://127.0.0.1:50051"}},
+			name:       "bare host:port gets the grpc scheme",
+			interfaces: `[{"url":"agent.internal:50051","protocolBinding":"GRPC"}]`,
+			want:       []*runtimev1.WorkloadLocator{{Protocol: "grpc", Url: "grpc://agent.internal:50051"}},
+		},
+		{
+			name:       "an http URL declared as GRPC is normalised to grpc",
+			interfaces: `[{"url":"http://agent.internal:50051","protocolBinding":"GRPC"}]`,
+			want:       []*runtimev1.WorkloadLocator{{Protocol: "grpc", Url: "grpc://agent.internal:50051"}},
 		},
 		{
 			name:       "JSONRPC keeps its URL",
-			interfaces: `[{"url":"http://127.0.0.1:8080","protocolBinding":"JSONRPC"}]`,
-			want:       []*runtimev1.WorkloadLocator{{Protocol: "jsonrpc", Url: "http://127.0.0.1:8080"}},
+			interfaces: `[{"url":"http://agent.internal:8080","protocolBinding":"JSONRPC"}]`,
+			want:       []*runtimev1.WorkloadLocator{{Protocol: "jsonrpc", Url: "http://agent.internal:8080"}},
 		},
 		{
 			name:       "HTTP+JSON keeps its binding name and https scheme",
+			interfaces: `[{"url":"https://agent.internal:8443","protocolBinding":"HTTP+JSON"}]`,
+			want:       []*runtimev1.WorkloadLocator{{Protocol: "http+json", Url: "https://agent.internal:8443"}},
+		},
+		{
+			name:       "binding match is case-insensitive",
+			interfaces: `[{"url":"http://agent.internal:8080","protocolBinding":"jsonrpc"}]`,
+			want:       []*runtimev1.WorkloadLocator{{Protocol: "jsonrpc", Url: "http://agent.internal:8080"}},
+		},
+		{
+			name:       "an unknown binding is dropped",
+			interfaces: `[{"url":"mqtt://agent.internal:1883","protocolBinding":"MQTT"}]`,
+			want:       nil,
+		},
+		{
+			name:       "a loopback IPv4 URL is dropped",
+			interfaces: `[{"url":"http://127.0.0.1:8080","protocolBinding":"JSONRPC"}]`,
+			want:       nil,
+		},
+		{
+			name:       "a localhost URL is dropped",
+			interfaces: `[{"url":"http://localhost:8080","protocolBinding":"HTTP+JSON"}]`,
+			want:       nil,
+		},
+		{
+			name:       "a loopback IPv6 URL is dropped",
+			interfaces: `[{"url":"http://[::1]:8080","protocolBinding":"JSONRPC"}]`,
+			want:       nil,
+		},
+		{
+			name:       "an unspecified host URL is dropped",
 			interfaces: `[{"url":"https://0.0.0.0:8443","protocolBinding":"HTTP+JSON"}]`,
-			want:       []*runtimev1.WorkloadLocator{{Protocol: "http+json", Url: "https://0.0.0.0:8443"}},
+			want:       nil,
+		},
+		{
+			name:       "a cluster-internal URL is dropped",
+			interfaces: `[{"url":"http://agent.default.svc.cluster.local:8080","protocolBinding":"JSONRPC"}]`,
+			want:       nil,
 		},
 		{
 			name:       "an interface without a binding is dropped",
@@ -85,15 +125,15 @@ func TestCardLocators(t *testing.T) {
 		},
 		{
 			name:       "entries of the wrong shape are skipped, not fatal",
-			interfaces: `["nonsense",{"url":"http://127.0.0.1:8080","protocolBinding":"JSONRPC"}]`,
-			want:       []*runtimev1.WorkloadLocator{{Protocol: "jsonrpc", Url: "http://127.0.0.1:8080"}},
+			interfaces: `["nonsense",{"url":"http://agent.internal:8080","protocolBinding":"JSONRPC"}]`,
+			want:       []*runtimev1.WorkloadLocator{{Protocol: "jsonrpc", Url: "http://agent.internal:8080"}},
 		},
 		{
 			name:       "a SLIM and a unicast interface both promote",
-			interfaces: `[{"url":"slim://node:47357/agntcy/shadi/copilot-a2a","protocolBinding":"SLIMRPC"},{"url":"https://127.0.0.1:28443","protocolBinding":"HTTP+JSON"}]`,
+			interfaces: `[{"url":"slim://node:47357/agntcy/shadi/copilot-a2a","protocolBinding":"SLIMRPC"},{"url":"https://192.0.2.10:28443","protocolBinding":"HTTP+JSON"}]`,
 			want: []*runtimev1.WorkloadLocator{
 				{Protocol: "slim", Url: "slim://node:47357/agntcy/shadi/copilot-a2a"},
-				{Protocol: "http+json", Url: "https://127.0.0.1:28443"},
+				{Protocol: "http+json", Url: "https://192.0.2.10:28443"},
 			},
 		},
 	}
